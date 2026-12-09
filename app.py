@@ -1,8 +1,20 @@
-from flask import Flask, redirect, render_template, request, url_for
+import os
 
-from database.db import create_user, get_db, init_db, seed_db
+from flask import Flask, g, redirect, render_template, request, session, url_for
+from werkzeug.security import check_password_hash
+
+from database.db import (
+    create_user,
+    get_db,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
+# Set SECRET_KEY in the environment for any real deployment.
+app.secret_key = os.environ.get("SECRET_KEY", "dev-only-insecure-secret-change-me")
 
 with app.app_context():
     init_db()
@@ -12,6 +24,24 @@ with app.app_context():
 # ------------------------------------------------------------------ #
 # Routes                                                              #
 # ------------------------------------------------------------------ #
+
+@app.before_request
+def load_current_user():
+    """Resolve the signed-in user once per request; drop a stale session."""
+    g.current_user = None
+    user_id = session.get("user_id")
+    if user_id is None:
+        return
+    user = get_user_by_id(user_id)
+    if user is None:
+        session.pop("user_id", None)
+    g.current_user = user
+
+
+@app.context_processor
+def inject_current_user():
+    return {"current_user": getattr(g, "current_user", None)}
+
 
 @app.route("/")
 def landing():
@@ -32,6 +62,9 @@ def is_valid_email(email):
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
+    if g.current_user:
+        return redirect(url_for("profile"))
+
     if request.method == "GET":
         return render_template("register.html")
 
@@ -60,10 +93,30 @@ def register():
     return redirect(url_for("login", registered=1))
 
 
-@app.route("/login")
+@app.route("/login", methods=["GET", "POST"])
 def login():
-    registered = request.args.get("registered") == "1"
-    return render_template("login.html", registered=registered)
+    if g.current_user:
+        return redirect(url_for("profile"))
+
+    if request.method == "GET":
+        registered = request.args.get("registered") == "1"
+        return render_template("login.html", registered=registered)
+
+    email = request.form.get("email", "").strip()
+    password = request.form.get("password", "")
+
+    if not email or not password.strip():
+        error = "Email and password are required."
+    else:
+        user = get_user_by_email(email)
+        if user is None or not check_password_hash(user["password_hash"], password):
+            error = "Invalid email or password."
+        else:
+            session.clear()
+            session["user_id"] = user["id"]
+            return redirect(url_for("profile"))
+
+    return render_template("login.html", error=error, email=email)
 
 
 @app.route("/terms")
@@ -76,14 +129,15 @@ def privacy():
     return render_template("privacy.html")
 
 
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
 # ------------------------------------------------------------------ #
 # Placeholder routes — students will implement these                  #
 # ------------------------------------------------------------------ #
-
-@app.route("/logout")
-def logout():
-    return "Logout — coming in Step 3"
-
 
 @app.route("/profile")
 def profile():
