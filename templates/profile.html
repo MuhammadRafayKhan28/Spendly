@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+
+{% block title %}Profile — Spendly{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+{% endblock %}
+
+{% macro icon(name) -%}
+<svg class="profile-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    {%- if name == "wallet" -%}
+    <!-- lucide: wallet -->
+    <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>
+    {%- elif name == "receipt" -%}
+    <!-- lucide: receipt -->
+    <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 17.5v-11"/>
+    {%- elif name == "tag" -%}
+    <!-- lucide: tag -->
+    <path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>
+    {%- elif name == "pie-chart" -%}
+    <!-- lucide: pie-chart -->
+    <path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/>
+    {%- endif -%}
+</svg>
+{%- endmacro %}
+
+{% block content %}
+<section class="profile">
+    <div class="profile-inner">
+
+        <header class="profile-header">
+            <h1 class="profile-title">Your profile</h1>
+            <p class="profile-subtitle">Your account and a snapshot of your spending.</p>
+        </header>
+
+        <!-- ---- User card ---- -->
+        <div class="profile-card profile-user">
+            <div class="profile-avatar" aria-hidden="true">{{ user['name'][:1]|upper }}</div>
+            <div class="profile-user__info">
+                <h2 class="profile-user__name">{{ user['name'] }}</h2>
+                <p class="profile-user__email">{{ user['email'] }}</p>
+                <p class="profile-user__since">Member since {{ user['created_at'][:10] }}</p>
+            </div>
+        </div>
+
+        <!-- ---- Summary stats ---- -->
+        <div class="profile-stats">
+            <div class="profile-card profile-stat profile-stat--primary">
+                <span class="profile-stat__label">{{ icon('wallet') }} Total spent</span>
+                <span class="profile-stat__value">₹{{ "{:,.2f}".format(stats.total_spent) }}</span>
+            </div>
+            <div class="profile-card profile-stat">
+                <span class="profile-stat__label">{{ icon('receipt') }} Transactions</span>
+                <span class="profile-stat__value">{{ stats.transaction_count }}</span>
+            </div>
+            <div class="profile-card profile-stat">
+                <span class="profile-stat__label">{{ icon('tag') }} Top category</span>
+                <span class="profile-stat__value">{{ stats.top_category }}</span>
+            </div>
+        </div>
+
+        <div class="profile-columns">
+
+            <!-- ---- Category breakdown ---- -->
+            <div class="profile-card profile-section">
+                <h2 class="profile-section__title">{{ icon('pie-chart') }} Spending by category</h2>
+                <ul class="cat-list">
+                    {% for category in categories %}
+                    <li class="cat-row">
+                        <span class="cat-row__name">{{ category.name }}</span>
+                        <span class="cat-row__track">
+                            <span class="cat-row__bar" data-percent="{{ category.percent }}"></span>
+                        </span>
+                        <span class="cat-row__amount">₹{{ "{:,.2f}".format(category.amount) }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+            </div>
+
+            <!-- ---- Transactions ---- -->
+            <div class="profile-card profile-section">
+                <h2 class="profile-section__title">{{ icon('receipt') }} Recent transactions</h2>
+                <div class="profile-table-wrap">
+                    <table class="profile-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">Date</th>
+                                <th scope="col">Description</th>
+                                <th scope="col">Category</th>
+                                <th scope="col" class="profile-table__num">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for tx in transactions %}
+                            <tr>
+                                <td>{{ tx.date }}</td>
+                                <td>{{ tx.description }}</td>
+                                <td><span class="badge badge--{{ tx.category|lower }}">{{ tx.category }}</span></td>
+                                <td class="profile-table__num">₹{{ "{:,.2f}".format(tx.amount) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile.js') }}"></script>
+{% endblock %}
