@@ -1,6 +1,6 @@
-from flask import Flask, render_template
+from flask import Flask, redirect, render_template, request, url_for
 
-from database.db import get_db, init_db, seed_db
+from database.db import create_user, get_db, init_db, seed_db
 
 app = Flask(__name__)
 
@@ -18,14 +18,52 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+def is_valid_email(email):
+    """Basic shape check: one @, text before it, a dot inside the domain."""
+    local, _, domain = email.partition("@")
+    return (
+        bool(local)
+        and "@" not in domain
+        and "." in domain
+        and not domain.startswith(".")
+        and not domain.endswith(".")
+    )
+
+
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    error = None
+    if not name or not email or not password or not confirm_password:
+        error = "All fields are required."
+    elif not is_valid_email(email):
+        error = "Enter a valid email address."
+    elif len(password) < 8:
+        error = "Password must be at least 8 characters."
+    elif password != confirm_password:
+        error = "Passwords do not match."
+    else:
+        try:
+            create_user(name, email, password)
+        except ValueError as exc:
+            error = str(exc)
+
+    if error:
+        return render_template("register.html", error=error, name=name, email=email)
+    return redirect(url_for("login", registered=1))
 
 
 @app.route("/login")
 def login():
-    return render_template("login.html")
+    registered = request.args.get("registered") == "1"
+    return render_template("login.html", registered=registered)
 
 
 @app.route("/terms")

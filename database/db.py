@@ -92,3 +92,38 @@ def seed_db():
             )
     finally:
         conn.close()
+
+
+def get_user_by_email(email):
+    """Return the users row for this email, or None if there is no match."""
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (email.strip().lower(),),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def create_user(name, email, password):
+    """Insert a new user and return the new id.
+
+    Raises ValueError if the email is already registered. The UNIQUE
+    constraint is the duplicate check, so there is no check-then-insert race.
+    """
+    password_hash = generate_password_hash(password)
+    conn = get_db()
+    try:
+        with conn:
+            cursor = conn.execute(
+                "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+                (name.strip(), email.strip().lower(), password_hash),
+            )
+            return cursor.lastrowid
+    except sqlite3.IntegrityError as exc:
+        # Callers validate that every field is non-empty first, so the only
+        # constraint that can fail here is the UNIQUE email.
+        raise ValueError("An account with that email already exists.") from exc
+    finally:
+        conn.close()
