@@ -3,6 +3,7 @@ import os
 from flask import Flask, g, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash
 
+from database import queries
 from database.db import (
     create_user,
     get_db,
@@ -137,41 +138,23 @@ def logout():
     return redirect(url_for("login"))
 
 
-# Hardcoded demo data for the profile page UI. Step 5 replaces it with queries.
-PROFILE_STATS = {
-    "total_spent": 4820.00,
-    "transaction_count": 6,
-    "top_category": "Bills",
-}
-
-PROFILE_TRANSACTIONS = [
-    {"date": "2026-12-08", "description": "Groceries", "category": "Food", "amount": 450.00},
-    {"date": "2026-12-06", "description": "Electricity bill", "category": "Bills", "amount": 2500.00},
-    {"date": "2026-12-05", "description": "Bus fare", "category": "Transport", "amount": 120.00},
-    {"date": "2026-12-03", "description": "Pharmacy", "category": "Health", "amount": 800.00},
-    {"date": "2026-12-02", "description": "Movie tickets", "category": "Entertainment", "amount": 600.00},
-    {"date": "2026-12-01", "description": "Lunch out", "category": "Food", "amount": 350.00},
-]
-
-PROFILE_CATEGORIES = [
-    {"name": "Bills", "amount": 2500.00, "percent": 52},
-    {"name": "Food", "amount": 800.00, "percent": 17},
-    {"name": "Health", "amount": 800.00, "percent": 17},
-    {"name": "Entertainment", "amount": 600.00, "percent": 12},
-    {"name": "Transport", "amount": 120.00, "percent": 2},
-]
-
-
 @app.route("/profile")
 def profile():
     if g.current_user is None:
         return redirect(url_for("login"))
+    user_id = g.current_user["id"]
+    user = queries.get_user_by_id(user_id)
+
+    transactions = queries.get_recent_transactions(user_id)
+    stats = queries.get_summary_stats(user_id)
+    categories = queries.get_category_breakdown(user_id)
+
     return render_template(
         "profile.html",
-        user=g.current_user,
-        stats=PROFILE_STATS,
-        transactions=PROFILE_TRANSACTIONS,
-        categories=PROFILE_CATEGORIES,
+        user=user,
+        stats=stats,
+        transactions=transactions,
+        categories=categories,
     )
 
 

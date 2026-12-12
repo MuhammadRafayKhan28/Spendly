@@ -39,7 +39,7 @@
             <div class="profile-user__info">
                 <h2 class="profile-user__name">{{ user['name'] }}</h2>
                 <p class="profile-user__email">{{ user['email'] }}</p>
-                <p class="profile-user__since">Member since {{ user['created_at'][:10] }}</p>
+                <p class="profile-user__since">Member since {{ user['member_since'] }}</p>
             </div>
         </div>
 
@@ -69,9 +69,9 @@
                     <li class="cat-row">
                         <span class="cat-row__name">{{ category.name }}</span>
                         <span class="cat-row__track">
-                            <span class="cat-row__bar" data-percent="{{ category.percent }}"></span>
+                            <span class="cat-row__bar" data-percent="{{ category.pct }}"></span>
                         </span>
-                        <span class="cat-row__amount">₹{{ "{:,.2f}".format(category.amount) }}</span>
+                        <span class="cat-row__amount">₹{{ "{:,.2f}".format(category.amount) }} · {{ category.pct }}%</span>
                     </li>
                     {% endfor %}
                 </ul>
